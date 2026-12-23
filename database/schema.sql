@@ -4,7 +4,7 @@
 --
 -- How to run:
 --   MySQL Workbench: File -> Open SQL Script -> Run (Execute)
---   MySQL CLI:       mysql -u root -p < database/schema.sql 
+--   MySQL CLI:       mysql -u root -p < database/schema.sql  
 --
 -- Matches existing Spring Boot JPA entities in:
 --   backend/src/main/java/com/certisafe/Models.java 
