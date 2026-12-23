@@ -7,7 +7,7 @@
 --   MySQL CLI:       mysql -u root -p < database/schema.sql 
 --
 -- Matches existing Spring Boot JPA entities in:
---   backend/src/main/java/com/certisafe/Models.java
+--   backend/src/main/java/com/certisafe/Models.java 
 -- Plus new tables for browser-only features:
 --   exams  (src/pages/Exams.jsx, src/utils/exams.js)
 --   drafts (src/pages/Scan.jsx, src/utils/drafts.js) 
