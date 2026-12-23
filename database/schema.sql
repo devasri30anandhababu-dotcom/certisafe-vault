@@ -10,7 +10,7 @@
 --   backend/src/main/java/com/certisafe/Models.java
 -- Plus new tables for browser-only features:
 --   exams  (src/pages/Exams.jsx, src/utils/exams.js)
---   drafts (src/pages/Scan.jsx, src/utils/drafts.js)
+--   drafts (src/pages/Scan.jsx, src/utils/drafts.js) 
 -- =====================================================================
 
 CREATE DATABASE IF NOT EXISTS `certisafe`
