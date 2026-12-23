@@ -4,7 +4,7 @@
 -- Replace `:user_id` (or `@user_id`) with the target user's ID.
 -- =====================================================================
 
-USE `certisafe`;
+USE `certisafe`; 
  
 -- Set a user ID for interactive testing in MySQL Workbench / CLI
 SET @user_id = 1;
