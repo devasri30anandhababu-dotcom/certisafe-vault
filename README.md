@@ -3,7 +3,7 @@
 A React + Vite frontend for storing, organising, tracking and sharing personal certificates.
 This build runs entirely in the browser: data is kept in `localStorage`, and no API keys or paid services are used.
 
-## Run it
+## Run it 
 
 ```bash 
 npm install
