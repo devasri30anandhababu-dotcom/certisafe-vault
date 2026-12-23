@@ -5,7 +5,7 @@ This build runs entirely in the browser: data is kept in `localStorage`, and no 
 
 ## Run it
 
-```bash
+```bash 
 npm install
 npm run dev
 ```
