@@ -52,7 +52,7 @@ SELECT
   s.`issue_date`, s.`expiry_date`, s.`certificate_id`, s.`description`,
   s.`no_expiry`, 'saved', '', 0, NOW(6), NOW(6)
 FROM (
-  SELECT
+  SELECT 
     'AWS Certified Cloud Practitioner' AS `name`,
     'Demo User' AS `holder`,
     'Amazon Web Services' AS `issuer`,
