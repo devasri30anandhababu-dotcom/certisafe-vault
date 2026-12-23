@@ -5,7 +5,7 @@
 -- =====================================================================
 
 USE `certisafe`;
-
+ 
 -- Set a user ID for interactive testing in MySQL Workbench / CLI
 SET @user_id = 1;
 
