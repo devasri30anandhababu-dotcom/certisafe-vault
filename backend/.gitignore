@@ -1,0 +1,10 @@
+target/
+data/
+*.mv.db
+*.trace.db
+*.log
+.DS_Store
+.env
+.env.local
+*-log.txt
+startup-log.txt
