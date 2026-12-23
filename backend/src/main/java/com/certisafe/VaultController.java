@@ -1,4 +1,4 @@
-package com.certisafe;
+﻿package com.certisafe;
 
 import com.certisafe.Models.*;
 import jakarta.validation.Valid;
@@ -48,7 +48,24 @@ public class VaultController {
         return c;
     }
 
-    @GetMapping("/certificates") List<Certificate> list(@AuthenticationPrincipal Jwt t) { return certs.findByUserIdOrderByCreatedAtDesc(uid(t)); }
+    @GetMapping("/certificates") List<Certificate> list(
+            @AuthenticationPrincipal Jwt t,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String issuer) {
+        String query = q == null ? "" : q.trim().toLowerCase();
+        String cat = category == null ? "" : category.trim();
+        String iss = issuer == null ? "" : issuer.trim();
+        return certs.findByUserIdOrderByCreatedAtDesc(uid(t)).stream()
+            .filter(c -> cat.isEmpty() || cat.equalsIgnoreCase("all") || (c.category != null && c.category.equalsIgnoreCase(cat)))
+            .filter(c -> iss.isEmpty() || iss.equalsIgnoreCase("all") || (c.issuer != null && c.issuer.equalsIgnoreCase(iss)))
+            .filter(c -> query.isEmpty()
+                || (c.name != null && c.name.toLowerCase().contains(query))
+                || (c.issuer != null && c.issuer.toLowerCase().contains(query))
+                || (c.certificateId != null && c.certificateId.toLowerCase().contains(query))
+                || (c.holder != null && c.holder.toLowerCase().contains(query)))
+            .toList();
+    }
     @GetMapping("/certificates/{id}") Certificate one(@AuthenticationPrincipal Jwt t, @PathVariable Long id) { return own(t, id); }
     @PostMapping("/certificates") Certificate create(@AuthenticationPrincipal Jwt t, @Valid @RequestBody Cert v) {
         var c = new Certificate();
