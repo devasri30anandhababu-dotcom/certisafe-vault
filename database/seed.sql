@@ -27,7 +27,7 @@ FROM (
   UNION ALL SELECT 'Degree or provisional certificate', b'0'
   UNION ALL SELECT 'Semester mark sheets', b'1'
   UNION ALL SELECT 'Transfer certificate', b'0'
-  UNION ALL SELECT 'Community certificate', b'1'
+  UNION ALL SELECT 'Community certificate', b'1' 
   UNION ALL SELECT 'Government ID proof', b'1'
   UNION ALL SELECT 'Internship completion letter', b'1'
   UNION ALL SELECT 'Professional certification', b'1'
