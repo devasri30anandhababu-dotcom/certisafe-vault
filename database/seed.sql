@@ -1,7 +1,7 @@
 -- =====================================================================
 -- CertiSafe Vault — Optional Sample Seed Data (MySQL 8.x)
 --
--- Security note:
+-- Security note: 
 --   This script does NOT insert users or plaintext passwords.
 --   Register an account through POST /api/auth/register first (or let
 --   AdminSeeder create admin@certisafe.app on backend startup), then
