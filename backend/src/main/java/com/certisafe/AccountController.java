@@ -1,20 +1,42 @@
 package com.certisafe;
  
-import com.certisafe.Models.*;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;  
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
-import java.time.*;
-import java.util.*;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
-import org.springframework.security.oauth2.jwt.*;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+
+import com.certisafe.Models.*;
+import com.certisafe.Models.ChecklistItem;
+import com.certisafe.Models.User;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 
 @RestController @RequestMapping("/api")
 public class AccountController {
@@ -87,11 +109,65 @@ public class AccountController {
         activity.deleteAll(activity.findByUserId(u.id));
         users.delete(u);
     }
-    @GetMapping("/settings") JsonNode settings(@AuthenticationPrincipal Jwt t) throws Exception { return json.readTree(me(t).settings == null ? DEFAULTS : me(t).settings); }
-    @PutMapping("/settings") JsonNode saveSettings(@AuthenticationPrincipal Jwt t, @RequestBody JsonNode body) {
-        var u = me(t);
-        u.settings = body.toString();
-        users.save(u);
-        return body;
+    @GetMapping("/settings")
+JsonNode settings(@AuthenticationPrincipal Jwt t) throws Exception {
+    var u = me(t);
+    return json.readTree(u.settings == null ? DEFAULTS : u.settings);
+}
+
+@PutMapping("/settings")
+JsonNode saveSettings(@AuthenticationPrincipal Jwt t, @RequestBody JsonNode body) {
+    var u = me(t);
+
+    if (!body.isObject()
+            || !body.path("privacy").isObject()
+            || !body.path("reminders").isObject()
+            || !body.path("preferences").isObject()) {
+        throw error(HttpStatus.BAD_REQUEST, "Invalid settings structure.");
     }
+
+    JsonNode privacy = body.path("privacy");
+    for (String key : List.of("publicVerification", "showIssuerPublicly", "hideCertificateId")) {
+        if (!privacy.path(key).isBoolean()) {
+            throw error(HttpStatus.BAD_REQUEST, "Invalid privacy setting: " + key);
+        }
+    }
+
+    JsonNode reminders = body.path("reminders");
+    for (String key : List.of("enabled", "inApp", "email")) {
+        if (!reminders.path(key).isBoolean()) {
+            throw error(HttpStatus.BAD_REQUEST, "Invalid reminder setting: " + key);
+        }
+    }
+
+    JsonNode windows = reminders.path("windows");
+    if (!windows.isArray()) {
+        throw error(HttpStatus.BAD_REQUEST, "Reminder windows must be an array.");
+    }
+
+    Set<Integer> allowedWindows = Set.of(7, 15, 30);
+    Set<Integer> selectedWindows = new HashSet<>();
+
+    for (JsonNode window : windows) {
+        if (!window.canConvertToInt()
+                || !allowedWindows.contains(window.intValue())
+                || !selectedWindows.add(window.intValue())) {
+            throw error(HttpStatus.BAD_REQUEST, "Reminder windows must contain unique values from 7, 15 and 30.");
+        }
+    }
+
+    String digest = reminders.path("digest").asText("");
+    if (!Set.of("daily", "weekly", "expiry").contains(digest)) {
+        throw error(HttpStatus.BAD_REQUEST, "Invalid reminder digest.");
+    }
+
+    String defaultView = body.path("preferences").path("defaultView").asText("");
+    if (!Set.of("grid", "list").contains(defaultView)) {
+        throw error(HttpStatus.BAD_REQUEST, "Default view must be grid or list.");
+    }
+
+    u.settings = body.toString();
+    users.save(u);
+    return body;
+}
 }
