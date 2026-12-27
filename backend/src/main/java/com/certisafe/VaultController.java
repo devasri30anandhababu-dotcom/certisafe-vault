@@ -1,4 +1,4 @@
-package com.certisafe;
+﻿package com.certisafe;
 
 import com.certisafe.Models.*;
 import jakarta.validation.Valid;
@@ -89,16 +89,32 @@ public class VaultController {
     }
     @GetMapping("/checklist") List<ChecklistItem> items(@AuthenticationPrincipal Jwt t) { return checklist.findByUserId(uid(t)); }
     @PostMapping("/checklist") ChecklistItem add(@AuthenticationPrincipal Jwt t, @Valid @RequestBody Item v) {
+        Long userId = uid(t);
+        String label = v.label().trim();
+        boolean exists = checklist.findByUserId(userId).stream()
+            .anyMatch(x -> x.label != null && x.label.equalsIgnoreCase(label));
+        if (exists) throw error(HttpStatus.CONFLICT, "This document is already on your checklist.");
         var i = new ChecklistItem();
-        i.userId = uid(t); i.label = v.label(); i.available = v.available(); i.custom = true;
-        return checklist.save(i);
+        i.userId = userId; i.label = label; i.available = v.available(); i.custom = true;
+        ChecklistItem saved = checklist.save(i);
+        log(userId, "checklist", "Added " + label + " to checklist");
+        return saved;
     }
     private ChecklistItem item(Jwt t, Long id) { return checklist.findByIdAndUserId(id, uid(t)).orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Item not found")); }
     @PutMapping("/checklist/{id}") ChecklistItem edit(@AuthenticationPrincipal Jwt t, @PathVariable Long id, @Valid @RequestBody Item v) {
         var i = item(t, id);
-        i.label = v.label(); i.available = v.available();
+        String label = v.label().trim();
+        boolean exists = checklist.findByUserId(i.userId).stream()
+            .anyMatch(x -> !x.id.equals(i.id) && x.label != null && x.label.equalsIgnoreCase(label));
+        if (exists) throw error(HttpStatus.CONFLICT, "Another checklist item already uses this name.");
+        i.label = label; i.available = v.available();
+        log(i.userId, "checklist", "Marked " + label + " as " + (v.available() ? "available" : "missing"));
         return i;
     }
-    @DeleteMapping("/checklist/{id}") void remove(@AuthenticationPrincipal Jwt t, @PathVariable Long id) { checklist.delete(item(t, id)); }
+    @DeleteMapping("/checklist/{id}") void remove(@AuthenticationPrincipal Jwt t, @PathVariable Long id) {
+        var i = item(t, id);
+        checklist.delete(i);
+        log(i.userId, "checklist", "Removed " + i.label + " from checklist");
+    }
     @GetMapping("/activity") List<Activity> history(@AuthenticationPrincipal Jwt t) { return activity.findTop40ByUserIdOrderByAtDesc(uid(t)); }
 }
