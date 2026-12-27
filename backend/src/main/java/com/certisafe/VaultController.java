@@ -1,4 +1,4 @@
-package com.certisafe;
+﻿package com.certisafe;
 
 import com.certisafe.Models.*;
 import jakarta.validation.Valid;
@@ -46,6 +46,33 @@ public class VaultController {
         c.certificateId = v.certificateId().trim(); c.description = v.description();
         c.noExpiry = v.expiryDate() == null && v.noExpiry(); c.updatedAt = Instant.now();
         return c;
+    }
+
+    @GetMapping("/certificates/summary") Map<String, Object> summary(@AuthenticationPrincipal Jwt t) {
+        List<Certificate> all = certs.findByUserIdOrderByCreatedAtDesc(uid(t));
+        LocalDate today = LocalDate.now();
+        long expired = 0;
+        long expiringSoon = 0;
+        Map<String, Long> byCategory = new TreeMap<>();
+        for (Certificate c : all) {
+            if (c.category != null && !c.category.isBlank()) {
+                byCategory.merge(c.category, 1L, Long::sum);
+            }
+            if (c.expiryDate != null && !c.expiryDate.isBlank()) {
+                try {
+                    LocalDate exp = LocalDate.parse(c.expiryDate);
+                    if (exp.isBefore(today)) expired++;
+                    else if (!exp.isAfter(today.plusDays(30))) expiringSoon++;
+                } catch (Exception ignored) { /* skip unparseable legacy date */ }
+            }
+        }
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("total", all.size());
+        res.put("categories", byCategory.size());
+        res.put("byCategory", byCategory);
+        res.put("expiringSoon", expiringSoon);
+        res.put("expired", expired);
+        return res;
     }
 
     @GetMapping("/certificates") List<Certificate> list(@AuthenticationPrincipal Jwt t) { return certs.findByUserIdOrderByCreatedAtDesc(uid(t)); }
