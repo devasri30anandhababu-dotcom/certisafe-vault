@@ -1,82 +1,52 @@
-# CertiSafe – Personal Digital Certificate Management
+﻿# CertiSafe Vault – Personal Certificate Manager
 
-A React + Vite frontend for storing, organising, tracking and sharing personal certificates.
-This build runs entirely in the browser: data is kept in `localStorage`, and no API keys or paid services are used.
- 
-## Run it 
+CertiSafe Vault is a full-stack **Personal Certificate Management System** built with **React 18 + Vite**, **Java 17 + Spring Boot 3.3.7**, and **MySQL 8.x** (with an H2 development profile).
 
-```bash 
+## Key Features
+- **Account Management:** Register, log in, update profile, change password, and delete account using stateless JWT authentication and BCrypt password hashing.
+- **Certificate Vault:** Add, view, edit, search, filter (by category, issuer, and expiry), download, and delete personal certificates.
+- **Local OCR Auto-Fill:** Extract details from PDF (`pdfjs-dist`) and image/scanned-PDF (`tesseract.js`) files directly in the browser — no paid APIs or external keys required.
+- **File Storage:** Secure PDF/JPG/PNG uploads up to 5 MB with magic-byte validation stored in MySQL `LONGBLOB`.
+- **Expiry Reminders & Checklist:** Track expiring certificates (30/15/7 days), manage a personal document checklist, and view activity history.
+- **Per-User Data Isolation:** Every API endpoint requires a valid JWT and scopes records strictly to the authenticated user.
+
+## Running Locally
+
+### Backend (MySQL profile)
+```powershell
+cd backend
+$env:SPRING_PROFILES_ACTIVE = "mysql"
+$env:DB_USERNAME = "certisafe_user"
+$env:DB_PASSWORD = "<your-local-mysql-password>"
+mvn spring-boot:run
+```
+
+For quick local development with H2 (default profile):
+```powershell
+cd backend
+mvn spring-boot:run
+```
+
+### Frontend
+Copy `.env.example` to `.env`, set `VITE_USE_MOCK_API=false`, then run:
+```powershell
 npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Other commands: `npm run build` (production build), `npm run preview`.
+Open `http://localhost:5173`. Run unit tests with `node --test tests/utils.test.mjs` and production build with `npm run build`.
 
-**Quick start:** on the log-in page choose **Try the demo account** (`demo@certisafe.app` / `Demo@1234`), which comes with 11 sample certificates. Or register a new account, which starts empty (the dashboard offers to load sample data).
-
-## Stack
-
-React 18, Vite, JavaScript, React Router DOM 6, Lucide React, plain CSS, `qrcode` (offline QR generation).
-
-## What is included
-
-| Area | Route |
+## REST API Overview
+| Endpoint | Description |
 | --- | --- |
-| Landing page | `/` |
-| Log in, register, forgot password | `/login`, `/register`, `/forgot-password` |
-| Dashboard | `/dashboard` |
-| My certificates (grid/list, search, filter, sort) | `/certificates` |
-| Upload and edit | `/certificates/new`, `/certificates/:id/edit` |
-| Certificate detail and file preview | `/certificates/:id` |
-| Verification (QR/link and by certificate ID) | `/verification` |
-| Public verification page (from QR/link) | `/verify/:code` |
-| Missing-document checklist | `/checklist` |
-| Expiry reminders and settings | `/reminders` |
-| Profile, password, privacy, account | `/settings` |
+| `POST /api/auth/register`, `POST /api/auth/login` | Register and log in (returns JWT + user) |
+| `GET/PUT/DELETE /api/users/me`, `PUT /api/users/me/password` | Manage account profile & password |
+| `GET/POST /api/certificates`, `GET/PUT/DELETE /api/certificates/{id}` | Certificate CRUD |
+| `POST/GET /api/certificates/{id}/file` | Upload/download PDF, JPG, PNG (max 5 MB) |
+| `GET/POST /api/checklist`, `PUT/DELETE /api/checklist/{id}` | Personal document checklist |
+| `GET/PUT /api/settings` | User preferences & reminder settings |
+| `GET /api/activity` | Latest 40 account activity entries |
 
-## About verification
-
-Verification in this demo is **simulated**. A certificate is never presented as authentic: every verification screen says statuses come from the demo and that no issuer has confirmed them. The "Demo tools" section on a certificate lets you simulate an issuer reply. In production, the *Verified* status must only be set when the issuer (or an issuer-authorised service) confirms the record through the backend.
-
-## Project structure
-
-```
-src/
-  components/   reusable UI (Button, Modal, Field, badges, charts, QR, previews)
-  pages/        one file per screen
-  layouts/      PublicLayout, AuthLayout, AppLayout (sidebar shell)
-  context/      Auth, Data, Toast, Confirm providers
-  hooks/        filters, file preview loading, document title, localStorage state
-  services/     data access layer (the only place that touches storage or the API)
-  utils/        dates, validators, formatting, constants
-  styles/       global.css (design tokens and all styles)
-  assets/       static assets
-```
-
-## Connecting the Spring Boot backend later
-
-All persistence goes through `src/services/`. Pages and components never call `localStorage` or `fetch` directly.
-
-1. Copy `.env.example` to `.env` and set `VITE_API_BASE_URL` and `VITE_USE_MOCK_API=false`.
-2. `services/apiClient.js` already sends `Authorization: Bearer <jwt>` and handles 401 responses.
-3. Replace the body of each function in `authService.js` and `dataService.js` with the matching call. Suggested endpoints:
-
-| Service function | Endpoint |
-| --- | --- |
-| `login`, `register` | `POST /auth/login`, `POST /auth/register` |
-| `getCurrentUser`, `updateProfile`, `changePassword` | `GET/PUT /users/me`, `PUT /users/me/password` |
-| `loadAll` | `GET /certificates`, `GET /checklist`, `GET /settings`, `GET /activity` |
-| `createCertificate`, `updateCertificate` | `POST /certificates` (multipart), `PUT /certificates/{id}` |
-| `deleteCertificate` | `DELETE /certificates/{id}` |
-| `setVerification` | `POST /certificates/{id}/verification` |
-| `verifyByCertificateId` | `GET /certificates/lookup?certificateId=` |
-| `findPublicByCode` | `GET /public/verify/{code}` (no auth) |
-
-Store uploaded files in server-side storage and return a signed URL for previews instead of the base64 data URLs used here.
-
-## Demo limitations
-
-- Data and files live in your browser. Large files may exceed `localStorage` limits; the app then keeps the preview for the current session only and tells you.
-- Passwords are hashed in the browser for the demo. Real security comes from the backend.
-- Email reminders and password-reset emails are UI only.
-- The shareable link works on the device where the data lives; a backend makes it work for anyone.
+## Security Notes
+- Never commit `.env`, `.env.local`, database passwords, or JWT secrets.
+- Use `backend/.env.example` and `.env.example` as templates only.
