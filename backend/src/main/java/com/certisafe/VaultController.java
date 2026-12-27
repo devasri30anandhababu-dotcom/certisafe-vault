@@ -1,4 +1,4 @@
-package com.certisafe;
+﻿package com.certisafe;
 
 import com.certisafe.Models.*;
 import jakarta.validation.Valid;
@@ -39,11 +39,11 @@ public class VaultController {
         if (v.expiryDate() != null && v.expiryDate().isBefore(v.issueDate()))
             throw error(HttpStatus.BAD_REQUEST, "Expiry date must be after the issue date.");
         boolean duplicate = certs.findByUserIdOrderByCreatedAtDesc(c.userId).stream().anyMatch(x -> !x.id.equals(c.id)
-            && x.certificateId.equalsIgnoreCase(v.certificateId().trim()) && x.issuer.equalsIgnoreCase(v.issuer().trim()));
+            && x.certificateId != null && x.issuer != null && x.certificateId.equalsIgnoreCase(v.certificateId().trim()) && x.issuer.equalsIgnoreCase(v.issuer().trim()));
         if (duplicate) throw error(HttpStatus.CONFLICT, "You already saved a certificate with this ID from this issuer.");
-        c.name = v.name().trim(); c.holder = v.holder(); c.issuer = v.issuer().trim(); c.category = v.category();
+        c.name = v.name().trim(); c.holder = v.holder() == null ? "" : v.holder().trim(); c.issuer = v.issuer().trim(); c.category = v.category();
         c.issueDate = v.issueDate().toString(); c.expiryDate = v.expiryDate() == null ? "" : v.expiryDate().toString();
-        c.certificateId = v.certificateId().trim(); c.description = v.description();
+        c.certificateId = v.certificateId().trim(); c.description = v.description() == null ? "" : v.description().trim();
         c.noExpiry = v.expiryDate() == null && v.noExpiry(); c.updatedAt = Instant.now();
         return c;
     }

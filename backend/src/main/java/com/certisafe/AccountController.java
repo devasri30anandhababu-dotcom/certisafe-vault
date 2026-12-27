@@ -1,4 +1,4 @@
-package com.certisafe;
+﻿package com.certisafe;
  
 import com.certisafe.Models.*;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -71,7 +71,7 @@ public class AccountController {
         String email = p.email().trim().toLowerCase();
         if (users.findByEmail(email).filter(x -> !x.id.equals(u.id)).isPresent())
             throw error(HttpStatus.CONFLICT, "Another account already uses this email.");
-        u.name = p.name(); u.email = email; u.phone = p.phone(); u.location = p.location(); u.about = p.about();
+        u.name = p.name().trim(); u.email = email; u.phone = p.phone() == null ? "" : p.phone().trim(); u.location = p.location() == null ? "" : p.location().trim(); u.about = p.about() == null ? "" : p.about().trim();
         return users.save(u);
     }
     @PutMapping("/users/me/password") void password(@AuthenticationPrincipal Jwt t, @Valid @RequestBody Password p) {
